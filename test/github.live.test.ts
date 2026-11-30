@@ -8,7 +8,7 @@ import test from "node:test";
 import { enabled, execFile, installCandidate, timestamp } from "./support/live.ts";
 
 // Creates a private throwaway repository named 2h2d-co/new-live-test-<YYYYMMDDHHMM> through the
-// packaged CLI and archives it. Run it with `npm run test:live:github`. It uses the user's own Git
+// packaged CLI and deletes it. Run it with `npm run test:live:github`. It uses the user's own Git
 // configuration, because the organization requires signed commits.
 
 test(
@@ -64,15 +64,9 @@ test(
       );
     } finally {
       if (created) {
-        await execFile("gh", [
-          "api",
-          "--method",
-          "PATCH",
-          `repos/${repository}`,
-          "-F",
-          "archived=true",
-        ]);
-        console.log(`Archived ${repository}`);
+        // Deleting a repository needs the delete_repo scope: gh auth refresh -s delete_repo.
+        await execFile("gh", ["repo", "delete", repository, "--yes"]);
+        console.log(`Deleted ${repository}`);
       }
       await rm(root, { recursive: true, force: true });
     }

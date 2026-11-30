@@ -175,8 +175,9 @@ to an absolute archive path to test that archive instead.
   browser prompt. Deprecate the throwaway package afterward.
 - `npm run test:live:github` creates a private throwaway repository named
   `2h2d-co/new-live-test-<YYYYMMDDHHMM>`, checks that automatic head branch deletion is on, and
-  archives the repository. It uses your own Git configuration, because the organization requires
-  signed commits.
+  deletes the repository. It uses your own Git configuration, because the organization requires
+  signed commits. Deleting needs the `delete_repo` scope, which `gh auth refresh -s delete_repo`
+  adds.
 
 ## Packaging
 

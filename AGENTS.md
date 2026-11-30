@@ -20,7 +20,7 @@
 - `npm test` runs behavioral tests separately from the quality gate.
 - `npm run test:live` runs both live tests. Run one alone through its own script; arguments appended to `npm run test:live` land after the file list, where `node --test` does not read them as options.
 - `npm run test:live:npm` publishes a throwaway `@2h2d/new-live-test-<YYYYMMDDHHMM>` package through the packed CLI. Run it before every release that changes npm publication, then deprecate the package. npm's spam detection rejects unscoped throwaway names.
-- `npm run test:live:github` creates a private throwaway `2h2d-co/new-live-test-<YYYYMMDDHHMM>` repository through the packed CLI and archives it. Run it before every release that changes GitHub setup. It uses the user's Git configuration, because the organization requires signed commits.
+- `npm run test:live:github` creates a private throwaway `2h2d-co/new-live-test-<YYYYMMDDHHMM>` repository through the packed CLI and deletes it. Run it before every release that changes GitHub setup. It uses the user's Git configuration, because the organization requires signed commits, and its cleanup needs the `delete_repo` scope.
 - Live-test code shared between the two files lives in `test/support/live.ts`.
 - `npm run build` removes and rebuilds `dist/`, then ensures `bin/new.js` is executable.
 - `npm run pack:dry` builds and previews npm package contents; run it for changes to `bin/`, package metadata, published files, or build output.
