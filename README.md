@@ -61,6 +61,10 @@ new ts-cli demo --description "Demo CLI" --author-name "Kaan"
 
 Variable defaults can use `{{ variable }}` interpolation and system defaults gathered from git, GitHub CLI, npm, and the global config.
 
+After creating a GitHub repository, `new` turns on its "Automatically delete head branches"
+setting. It stops with an error when GitHub does not confirm the setting, before any release
+controls or npm publication.
+
 Templates can request the shared release protections after GitHub repository creation:
 
 ```toml
@@ -163,10 +167,16 @@ npm run lint
 npm run fmt
 ```
 
-`npm run test:live` packs this checkout, installs the archive, and publishes a real, public throwaway
-package named `@2h2d/new-live-test-<YYYYMMDDHHMM>` through it. Run it from a macOS terminal session
-and approve npm's browser prompt. Set `NEW_PACKAGE_ARCHIVE` to an absolute archive path to test that
-archive instead. Deprecate the throwaway package afterward.
+`npm run test:live` runs both live tests against a pack of this checkout. Set `NEW_PACKAGE_ARCHIVE`
+to an absolute archive path to test that archive instead.
+
+- `npm run test:live:npm` publishes a real, public throwaway package named
+  `@2h2d/new-live-test-<YYYYMMDDHHMM>`. Run it from a macOS terminal session and approve npm's
+  browser prompt. Deprecate the throwaway package afterward.
+- `npm run test:live:github` creates a private throwaway repository named
+  `2h2d-co/new-live-test-<YYYYMMDDHHMM>`, checks that automatic head branch deletion is on, and
+  archives the repository. It uses your own Git configuration, because the organization requires
+  signed commits.
 
 ## Packaging
 

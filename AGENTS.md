@@ -18,7 +18,10 @@
 - Mise tasks are appropriate for workflows that coordinate across different tools or package managers; when adding one, delegate npm-specific work to npm scripts instead of duplicating it.
 - `mise run check` runs the repository-wide hk quality gate, the tests, and `npm run pack:dry`; run it before committing meaningful code changes.
 - `npm test` runs behavioral tests separately from the quality gate.
-- `npm run test:live` publishes a throwaway `@2h2d/new-live-test-<YYYYMMDDHHMM>` package through the packed CLI. Run it before every release that changes npm publication, then deprecate the package. npm's spam detection rejects unscoped throwaway names.
+- `npm run test:live` runs both live tests. Run one alone through its own script; arguments appended to `npm run test:live` land after the file list, where `node --test` does not read them as options.
+- `npm run test:live:npm` publishes a throwaway `@2h2d/new-live-test-<YYYYMMDDHHMM>` package through the packed CLI. Run it before every release that changes npm publication, then deprecate the package. npm's spam detection rejects unscoped throwaway names.
+- `npm run test:live:github` creates a private throwaway `2h2d-co/new-live-test-<YYYYMMDDHHMM>` repository through the packed CLI and archives it. Run it before every release that changes GitHub setup. It uses the user's Git configuration, because the organization requires signed commits.
+- Live-test code shared between the two files lives in `test/support/live.ts`.
 - `npm run build` removes and rebuilds `dist/`, then ensures `bin/new.js` is executable.
 - `npm run pack:dry` builds and previews npm package contents; run it for changes to `bin/`, package metadata, published files, or build output.
 - Keep `.github/npm-package-files` synchronized with every intentional package-content change; local release validation and both CI jobs enforce it exactly.
@@ -35,7 +38,7 @@
 - Template commands are shell commands run in the generated project after rendering and before git/GitHub setup. Remote template commands prompt for confirmation unless `--yes` is used.
 - A template `[github]` block declaratively requests the shared `main`, `v*` tag, and release-environment controls after repository creation; keep those controls aligned with the documented 2h2d release model.
 - Templates with an `[npm]` block validate package-name availability before rendering and publish the configured initial version after GitHub setup. Keep real registry publication out of tests; use fake `npm`, `script`, and `open` executables and the terminal preload. Never print npm login or publish output, because it contains one-time authentication links.
-- Generated projects are initialized as git repositories with an initial commit. GitHub repository creation uses authenticated `gh` unless disabled.
+- Generated projects are initialized as git repositories with an initial commit. GitHub repository creation uses authenticated `gh` unless disabled, and every created repository gets `delete_branch_on_merge` turned on and verified before any later GitHub or npm step.
 
 ## Conventions
 

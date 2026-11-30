@@ -1,21 +1,18 @@
 import assert from "node:assert/strict";
-import { execFile as execFileCallback, spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 
-import { isConfigObject, isString } from "../src/core.ts";
+import { isConfigObject } from "../src/core.ts";
+import { enabled, execFile, installCandidate, timestamp } from "./support/live.ts";
 
 // Publishes a real, public throwaway package named @2h2d/new-live-test-<YYYYMMDDHHMM> through the
-// packaged CLI. npm's spam detection rejects such unscoped names. Run it with `npm run test:live` from a macOS terminal session. npm opens its
-// browser approval prompts; deprecate the package afterward.
+// packaged CLI. npm's spam detection rejects such unscoped names. Run it with
+// `npm run test:live:npm` from a macOS terminal session. npm opens its browser approval prompts;
+// deprecate the package afterward.
 
-const execFile = promisify(execFileCallback);
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const enabled = process.env["NEW_LIVE_TEST"] === "1";
 const version = "0.0.1-alpha.0";
 
 test(
@@ -101,35 +98,6 @@ test(
   },
 );
 
-// Installs NEW_PACKAGE_ARCHIVE, or a pack of this checkout, the way npm installs a published
-// package, and returns its executable.
-async function installCandidate(root: string): Promise<string> {
-  let archive = process.env["NEW_PACKAGE_ARCHIVE"];
-  if (archive === undefined) {
-    await execFile("npm", ["run", "build"], { cwd: projectRoot });
-    const packDir = join(root, "pack");
-    await mkdir(packDir);
-    await execFile(
-      "npm",
-      ["pack", "--pack-destination", packDir, "--allow-directory=all", "--ignore-scripts"],
-      { cwd: projectRoot },
-    );
-    const [filename] = await readdir(packDir);
-    assert.ok(isString(filename));
-    archive = join(packDir, filename);
-  }
-  assert.ok(isAbsolute(archive), "NEW_PACKAGE_ARCHIVE must be an absolute path.");
-
-  await execFile("tar", ["-xzf", archive, "-C", root]);
-  const packageDir = join(root, "package");
-  await execFile(
-    "npm",
-    ["install", "--omit=dev", "--ignore-scripts", "--no-package-lock", "--no-audit", "--no-fund"],
-    { cwd: packageDir },
-  );
-  return join(packageDir, "bin", "new.js");
-}
-
 async function createLiveTemplate(templateSource: string): Promise<void> {
   const templateDir = join(templateSource, "live-package");
   await mkdir(join(templateDir, "files"), { recursive: true });
@@ -170,9 +138,4 @@ async function jsonOutput(args: string[], cwd: string): Promise<unknown> {
   const { stdout } = await execFile("npm", args, { cwd, encoding: "utf8" });
   const parsed: unknown = JSON.parse(stdout);
   return parsed;
-}
-
-function timestamp(date: Date): string {
-  const pad = (value: number): string => String(value).padStart(2, "0");
-  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}${pad(date.getHours())}${pad(date.getMinutes())}`;
 }

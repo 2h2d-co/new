@@ -1017,6 +1017,29 @@ async function createGithubRepository(
     args.push("--description", options.description);
   }
   await runProcess("gh", args, targetDir);
+  await enableHeadBranchDeletion(targetDir, `${options.owner}/${options.repo}`);
+}
+
+async function enableHeadBranchDeletion(targetDir: string, repository: string): Promise<void> {
+  console.log("\n> Enable automatic head branch deletion");
+  const args = [
+    "api",
+    "--method",
+    "PATCH",
+    `repos/${repository}`,
+    "-F",
+    "delete_branch_on_merge=true",
+    "--jq",
+    ".delete_branch_on_merge",
+  ];
+  console.log(`$ gh ${args.join(" ")}`);
+  const { stdout } = await execFile("gh", args, { cwd: targetDir, encoding: "utf8" });
+  if (stdout.trim() !== "true") {
+    throw new Error(
+      `GitHub did not enable automatic head branch deletion for ${repository}. ` +
+        'Turn on "Automatically delete head branches" in the repository\'s General settings.',
+    );
+  }
 }
 
 async function configureGithubReleaseControls(

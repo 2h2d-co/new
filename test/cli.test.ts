@@ -344,63 +344,18 @@ test("template commands run inside the initialized Git repository", async () => 
 
 test("template GitHub configuration applies release controls after repository creation", async () => {
   const root = await mkdtemp(join(tmpdir(), "new-cli-test-"));
-  const templateSource = join(root, "templates");
-  const templateDir = join(templateSource, "github-controls");
   const targetDir = join(root, "generated-project");
   const fakeGh = await createFakeGh(root);
 
   try {
-    await mkdir(join(templateDir, "files"), { recursive: true });
-    await writeFile(join(templateSource, "new.toml"), 'name = "Test templates"\n');
-    await writeFile(
-      join(templateDir, "template.toml"),
-      [
-        'name = "GitHub controls"',
-        "",
-        "[[variables]]",
-        'name = "githubOwner"',
-        'default = "2h2d-co"',
-        "",
-        "[[variables]]",
-        'name = "repoName"',
-        'default = "generated-project"',
-        "",
-        "[github]",
-        'release_environment = "npm-publish"',
-        "",
-      ].join("\n"),
-    );
-    await writeFile(join(templateDir, "files", "README.md"), "# Generated project\n");
+    await runGithubTemplate(root, fakeGh, { releaseControls: true });
 
-    await execFile(
-      process.execPath,
-      [
-        join(projectRoot, "src", "cli.ts"),
-        "github-controls",
-        "generated-project",
-        "--template-source",
-        templateSource,
-        "--yes",
-      ],
-      {
-        cwd: root,
-        env: {
-          ...gitIdentityEnv(root),
-          FAKE_GH_LOG: fakeGh.logPath,
-          PATH: `${fakeGh.binDir}:${process.env["PATH"] ?? ""}`,
-        },
-      },
-    );
-
-    const operations = (await readFakeGhLog(fakeGh.logPath)).filter(
-      (entry) =>
-        entry.args[0] === "repo" ||
-        (entry.args[0] === "api" && entry.args[3]?.startsWith("repos/2h2d-co/")),
-    );
+    const operations = await readGithubOperations(fakeGh.logPath);
     assert.deepEqual(
       operations.map((entry) => entry.args.slice(0, 4)),
       [
         ["repo", "create", "2h2d-co/generated-project", "--public"],
+        ["api", "--method", "PATCH", "repos/2h2d-co/generated-project"],
         ["api", "--method", "PUT", "repos/2h2d-co/generated-project/branches/main/protection"],
         ["api", "--method", "POST", "repos/2h2d-co/generated-project/rulesets"],
         ["api", "--method", "PUT", "repos/2h2d-co/generated-project/environments/npm-publish"],
@@ -413,7 +368,7 @@ test("template GitHub configuration applies release controls after repository cr
       ],
     );
 
-    const branchProtection = parseFakeGhInput(operations[1]);
+    const branchProtection = parseFakeGhInput(operations[2]);
     assert.deepEqual(branchProtection["required_pull_request_reviews"], {
       dismissal_restrictions: {},
       dismiss_stale_reviews: true,
@@ -427,7 +382,7 @@ test("template GitHub configuration applies release controls after repository cr
     assert.equal(branchProtection["allow_deletions"], false);
     assert.equal(branchProtection["required_conversation_resolution"], true);
 
-    const tagRuleset = parseFakeGhInput(operations[2]);
+    const tagRuleset = parseFakeGhInput(operations[3]);
     assert.equal(tagRuleset["target"], "tag");
     assert.deepEqual(tagRuleset["rules"], [
       { type: "creation" },
@@ -435,11 +390,11 @@ test("template GitHub configuration applies release controls after repository cr
       { type: "deletion" },
     ]);
 
-    const environment = parseFakeGhInput(operations[3]);
+    const environment = parseFakeGhInput(operations[4]);
     assert.equal(environment["can_admins_bypass"], false);
     assert.deepEqual(environment["reviewers"], []);
 
-    const environmentPolicy = parseFakeGhInput(operations[4]);
+    const environmentPolicy = parseFakeGhInput(operations[5]);
     assert.deepEqual(environmentPolicy, { name: "v*", type: "tag" });
 
     const { stdout: status } = await execFile("git", ["status", "--porcelain"], {
@@ -450,6 +405,128 @@ test("template GitHub configuration applies release controls after repository cr
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("GitHub repository creation enables automatic head branch deletion", async () => {
+  const root = await mkdtemp(join(tmpdir(), "new-cli-test-"));
+  const fakeGh = await createFakeGh(root);
+
+  try {
+    await runGithubTemplate(root, fakeGh, { releaseControls: false });
+
+    const operations = await readGithubOperations(fakeGh.logPath);
+    assert.deepEqual(
+      operations.map((entry) => entry.args),
+      [
+        [
+          "repo",
+          "create",
+          "2h2d-co/generated-project",
+          "--public",
+          "--source",
+          ".",
+          "--remote",
+          "origin",
+          "--push",
+        ],
+        [
+          "api",
+          "--method",
+          "PATCH",
+          "repos/2h2d-co/generated-project",
+          "-F",
+          "delete_branch_on_merge=true",
+          "--jq",
+          ".delete_branch_on_merge",
+        ],
+      ],
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("repository creation stops when GitHub does not enable head branch deletion", async () => {
+  const root = await mkdtemp(join(tmpdir(), "new-cli-test-"));
+  const fakeGh = await createFakeGh(root);
+
+  try {
+    await assert.rejects(
+      runGithubTemplate(root, fakeGh, {
+        releaseControls: true,
+        env: { FAKE_GH_DELETE_BRANCH_ON_MERGE: "false" },
+      }),
+      /GitHub did not enable automatic head branch deletion for 2h2d-co\/generated-project\./,
+    );
+
+    const operations = await readGithubOperations(fakeGh.logPath);
+    assert.deepEqual(
+      operations.map((entry) => entry.args.slice(0, 4)),
+      [
+        ["repo", "create", "2h2d-co/generated-project", "--public"],
+        ["api", "--method", "PATCH", "repos/2h2d-co/generated-project"],
+      ],
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+async function runGithubTemplate(
+  root: string,
+  fakeGh: FakeGh,
+  options: { releaseControls: boolean; env?: NodeJS.ProcessEnv },
+): Promise<void> {
+  const templateSource = join(root, "templates");
+  const templateDir = join(templateSource, "github-project");
+  await mkdir(join(templateDir, "files"), { recursive: true });
+  await writeFile(join(templateSource, "new.toml"), 'name = "Test templates"\n');
+  await writeFile(
+    join(templateDir, "template.toml"),
+    [
+      'name = "GitHub project"',
+      "",
+      "[[variables]]",
+      'name = "githubOwner"',
+      'default = "2h2d-co"',
+      "",
+      "[[variables]]",
+      'name = "repoName"',
+      'default = "generated-project"',
+      "",
+      ...(options.releaseControls ? ["[github]", 'release_environment = "npm-publish"', ""] : []),
+    ].join("\n"),
+  );
+  await writeFile(join(templateDir, "files", "README.md"), "# Generated project\n");
+
+  await execFile(
+    process.execPath,
+    [
+      join(projectRoot, "src", "cli.ts"),
+      "github-project",
+      "generated-project",
+      "--template-source",
+      templateSource,
+      "--yes",
+    ],
+    {
+      cwd: root,
+      env: {
+        ...gitIdentityEnv(root),
+        FAKE_GH_LOG: fakeGh.logPath,
+        PATH: `${fakeGh.binDir}:${process.env["PATH"] ?? ""}`,
+        ...options.env,
+      },
+    },
+  );
+}
+
+async function readGithubOperations(logPath: string): Promise<FakeGhLogEntry[]> {
+  return (await readFakeGhLog(logPath)).filter(
+    (entry) =>
+      entry.args[0] === "repo" ||
+      (entry.args[0] === "api" && entry.args[3]?.startsWith("repos/2h2d-co/")),
+  );
+}
 
 function gitIdentityEnv(root: string): NodeJS.ProcessEnv {
   return {
@@ -716,6 +793,9 @@ async function createFakeGh(root: string): Promise<FakeGh> {
       "  `${JSON.stringify({ args, cwd: process.cwd(), input })}\\n`,",
       ");",
       'if (args[0] === "api" && args[1] === "user") console.log("test-user");',
+      'if (args[0] === "api" && args[2] === "PATCH") {',
+      '  console.log(process.env.FAKE_GH_DELETE_BRANCH_ON_MERGE ?? "true");',
+      "}",
       "process.exit(0);",
       "",
     ].join("\n"),

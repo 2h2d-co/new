@@ -6,6 +6,8 @@
 
 - Let templates automatically apply shared branch, release-tag, and release-environment controls
   after creating a GitHub repository.
+- Turn on "Automatically delete head branches" for every GitHub repository `new` creates, and stop
+  when GitHub does not confirm the setting.
 
 ### Changed
 
