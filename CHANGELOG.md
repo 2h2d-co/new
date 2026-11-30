@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.1.1] - 2026-11-30
+
 ### Added
 
 - Let templates automatically apply shared branch, release-tag, and release-environment controls
