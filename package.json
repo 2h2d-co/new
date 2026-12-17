@@ -51,7 +51,7 @@
   "devDependencies": {
     "@2h2d/oxlint-config": "0.1.8",
     "@2h2d/ts-config": "0.0.1",
-    "@types/node": "22.20.7",
+    "@types/node": "22.20.8",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
