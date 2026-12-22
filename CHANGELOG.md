@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- Upgrade `@inquirer/prompts` from `8.8.2` to `10.0.0` and narrow supported Node.js engines to
+  `^22.22.2 || ^24.15.0 || >=26.0.0`.
+
 ## [0.1.1] - 2026-11-30
 
 ### Added

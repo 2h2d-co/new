@@ -4,7 +4,7 @@
 
 ## Project Shape
 
-- Runtime support starts at Node.js `>=22.19.0`; source and tests use NodeNext-style explicit `.ts` relative imports.
+- Runtime support is Node.js `^22.22.2 || ^24.15.0 || >=26.0.0`; source and tests use NodeNext-style explicit `.ts` relative imports.
 - `bin/new.js` is only the executable shim that imports built `dist/cli.js`; keep CLI behavior in `src/`.
 - `src/core.ts` holds pure types/helpers for argument parsing, interpolation, choices, config value coercion, and record checks.
 - `src/cli.ts` handles prompts, filesystem rendering, command execution, git initialization, GitHub repository creation, and other process I/O.
