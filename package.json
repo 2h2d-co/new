@@ -44,7 +44,7 @@
     "lint:fix": "oxlint --fix"
   },
   "dependencies": {
-    "@inquirer/prompts": "10.0.0",
+    "@inquirer/prompts": "10.0.1",
     "eta": "4.6.1",
     "smol-toml": "1.9.1"
   },
