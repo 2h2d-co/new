@@ -63,6 +63,20 @@ test("Eta rendering preserves newlines after interpolation tags", async () => {
   }
 });
 
+test("npm templates accept the npm 11 pack report", async () => {
+  const root = await mkdtemp(join(tmpdir(), "new-cli-test-"));
+  const fakeNpm = await createFakeNpm(root);
+
+  try {
+    const output = await runNpmTemplate(root, fakeNpm, "npm-11-package", {
+      FAKE_NPM_PACK: "npm-11",
+    });
+    assert.match(output, /Published npm-11-package@0\.0\.1-alpha\.0/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("npm templates validate, authenticate, and publish the initial package", async () => {
   const root = await mkdtemp(join(tmpdir(), "new-cli-test-"));
   const targetDir = join(root, "generated-package");
@@ -716,7 +730,9 @@ async function createFakeNpm(root: string): Promise<FakeNpm> {
       "  const { name, version } = manifest();",
       "  const filename = `${name}-${version}.tgz`;",
       '  writeFileSync(join(option("--pack-destination"), filename), archive());',
-      "  console.log(JSON.stringify([{ name, version, filename }]));",
+      "  const packed = { name, version, filename };",
+      '  const npm11 = process.env.FAKE_NPM_PACK === "npm-11";',
+      "  console.log(JSON.stringify(npm11 ? [packed] : { [name]: packed }));",
       "  process.exit(0);",
       "}",
       'if (args[0] === "publish") {',

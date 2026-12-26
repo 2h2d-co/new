@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Publish the initial package when `npm` on the `PATH` is npm 12, which reports `npm pack --json`
+  results as an object instead of an array.
+
 ### Changed
 
 - Upgrade `@inquirer/prompts` from `8.8.2` to `10.0.0` and narrow supported Node.js engines to

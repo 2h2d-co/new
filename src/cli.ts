@@ -1278,7 +1278,10 @@ async function packInitialNpmPackage(
   } catch (error) {
     throw new Error("npm pack did not print its JSON result", { cause: error });
   }
-  const entry: unknown = Array.isArray(parsed) && parsed.length === 1 ? parsed[0] : undefined;
+  // npm 11 prints an array of packages. npm 12 prints an object keyed by package name.
+  const entries: unknown[] =
+    typeof parsed === "object" && parsed !== null ? Object.values(parsed) : [];
+  const entry = entries.length === 1 ? entries[0] : undefined;
   if (
     !isConfigObject(entry) ||
     !isString(entry["filename"]) ||

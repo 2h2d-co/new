@@ -80,7 +80,8 @@ test(
         ["pack", "--dry-run", "--json", "--allow-directory=all", "--ignore-scripts"],
         join(workDir, projectName),
       );
-      const local: unknown = Array.isArray(packed) ? packed[0] : undefined;
+      const local: unknown =
+        typeof packed === "object" && packed !== null ? Object.values(packed)[0] : undefined;
       const published = await jsonOutput(
         ["view", `${packageName}@${version}`, "dist", "dist-tags", "--json"],
         workDir,
