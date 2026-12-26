@@ -1327,7 +1327,19 @@ async function isInitialNpmPackagePublished(
     return false;
   }
 
-  const view = parseConfigObject(stdout, `npm view ${label}`);
+  // npm 11 prints one object for one version. npm 12 prints an array with that object.
+  let view: unknown;
+  try {
+    view = JSON.parse(stdout);
+  } catch (error) {
+    throw new Error(`npm view ${label} did not print its JSON result`, { cause: error });
+  }
+  if (Array.isArray(view) && view.length === 1) {
+    view = view[0];
+  }
+  if (!isConfigObject(view)) {
+    throw new Error(`npm view ${label} did not describe exactly one version`);
+  }
   const dist = view["dist"];
   if (
     !isConfigObject(dist) ||

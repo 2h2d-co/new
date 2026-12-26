@@ -4,8 +4,8 @@
 
 ### Fixed
 
-- Publish the initial package when `npm` on the `PATH` is npm 12, which reports `npm pack --json`
-  results as an object instead of an array.
+- Publish the initial package when `npm` on the `PATH` is npm 12, which changed the JSON output of
+  `npm pack` and `npm view`.
 
 ### Changed
 

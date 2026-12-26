@@ -63,13 +63,13 @@ test("Eta rendering preserves newlines after interpolation tags", async () => {
   }
 });
 
-test("npm templates accept the npm 11 pack report", async () => {
+test("npm templates accept the JSON output of npm 11", async () => {
   const root = await mkdtemp(join(tmpdir(), "new-cli-test-"));
   const fakeNpm = await createFakeNpm(root);
 
   try {
     const output = await runNpmTemplate(root, fakeNpm, "npm-11-package", {
-      FAKE_NPM_PACK: "npm-11",
+      FAKE_NPM_MAJOR: "11",
     });
     assert.match(output, /Published npm-11-package@0\.0\.1-alpha\.0/);
   } finally {
@@ -692,13 +692,15 @@ async function createFakeNpm(root: string): Promise<FakeNpm> {
       '  integrity: `sha512-${createHash("sha512").update(contents).digest("base64")}`,',
       '  shasum: createHash("sha1").update(contents).digest("hex"),',
       "});",
+      'const npm11 = process.env.FAKE_NPM_MAJOR === "11";',
       'if (args[0] === "config") { console.log("undefined"); process.exit(0); }',
       'if (args[0] === "view" && args[2] === "dist") {',
       "  if (!existsSync(process.env.FAKE_NPM_REGISTRY)) {",
       '    console.error("npm error code E404");',
       "    process.exit(1);",
       "  }",
-      '  console.log(readFileSync(process.env.FAKE_NPM_REGISTRY, "utf8"));',
+      '  const view = JSON.parse(readFileSync(process.env.FAKE_NPM_REGISTRY, "utf8"));',
+      "  console.log(JSON.stringify(npm11 ? view : [view]));",
       "  process.exit(0);",
       "}",
       'if (args[0] === "view") {',
@@ -731,7 +733,6 @@ async function createFakeNpm(root: string): Promise<FakeNpm> {
       "  const filename = `${name}-${version}.tgz`;",
       '  writeFileSync(join(option("--pack-destination"), filename), archive());',
       "  const packed = { name, version, filename };",
-      '  const npm11 = process.env.FAKE_NPM_PACK === "npm-11";',
       "  console.log(JSON.stringify(npm11 ? [packed] : { [name]: packed }));",
       "  process.exit(0);",
       "}",

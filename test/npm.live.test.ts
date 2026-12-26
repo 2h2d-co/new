@@ -82,10 +82,11 @@ test(
       );
       const local: unknown =
         typeof packed === "object" && packed !== null ? Object.values(packed)[0] : undefined;
-      const published = await jsonOutput(
+      const view = await jsonOutput(
         ["view", `${packageName}@${version}`, "dist", "dist-tags", "--json"],
         workDir,
       );
+      const published: unknown = Array.isArray(view) ? view[0] : view;
       assert.ok(isConfigObject(local) && isConfigObject(published));
       const dist = published["dist"];
       const tags = published["dist-tags"];
