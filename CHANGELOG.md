@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.2 - 2026-12-27
+
 ### Fixed
 
 - Publish the initial package when `npm` on the `PATH` is npm 12, which changed the JSON output of
